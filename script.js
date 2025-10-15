@@ -1,12 +1,6 @@
 /* ================================
    Expense Tracker — script.js
-   All features:
-   - Add / Edit / Delete transactions
-   - Filter by category (affects list, totals, chart)
-   - Chart.js visualization (category & monthly)
-   - Export / Import JSON & CSV
-   - Undo last delete (snackbar)
-   - Transaction grouping by month
+   All features + responsive chart resize
    ================================= */
 
 /* 1) HELPERS, CONSTANTS, STORAGE */
@@ -24,6 +18,15 @@ function formatCurrency(val){ return Number(val).toFixed(2); }
 function getColorForIndex(idx){ return COLOR_PALETTE[idx % COLOR_PALETTE.length]; }
 function darkenHex(hex, amt){ let col = hex.replace('#',''); let num = parseInt(col,16); let r = (num >> 16) + amt; let g = ((num >> 8) & 0x00FF) + amt; let b = (num & 0x0000FF) + amt; r = Math.max(0, Math.min(255, r)); g = Math.max(0, Math.min(255, g)); b = Math.max(0, Math.min(255, b)); return '#' + ( (1<<24) + (r<<16) + (g<<8) + b ).toString(16).slice(1); }
 
+/* Responsive helper: debounce */
+function debounce(fn, wait = 150){
+  let t;
+  return function(...args){
+    clearTimeout(t);
+    t = setTimeout(()=> fn.apply(this, args), wait);
+  };
+}
+
 /* 2) STATE & DOM REFERENCES */
 let transactions = loadTransactions();
 let filteredCategory = 'ALL';
@@ -32,7 +35,7 @@ let chart = null;
 let chartType = 'pie';
 let chartMode = 'category'; // 'category' or 'monthly'
 
-// Undo stack (LIFO) for recent deletions
+// Undo stack (LIFO)
 let undoStack = [];
 const UNDO_DURATION_MS = 8000; // 8s
 
@@ -65,6 +68,24 @@ const toggleChartBtn = $('toggleChart');
 const groupByMonthBtn = $('groupByMonth');
 const canvas = $('expenseChart');
 const legendEl = $('chart-legend');
+
+/* Chart container for resize observer */
+const chartContainer = canvas ? canvas.parentElement : null;
+const handleResize = debounce(()=> {
+  if(chart && typeof chart.resize === 'function'){
+    chart.resize();
+    updateChart();
+  }
+}, 160);
+
+/* Observe container changes to make chart responsive */
+if (window.ResizeObserver && chartContainer){
+  const ro = new ResizeObserver(handleResize);
+  ro.observe(chartContainer);
+  ro.observe(document.body);
+} else {
+  window.addEventListener('resize', handleResize);
+}
 
 /* 3) RENDER / UTIL FUNCTIONS */
 function getVisibleTransactions(){
@@ -273,9 +294,9 @@ function buildExpenseCategoryData(){
 
 function getChartConfig(type, labels, data, colors){
   if(type === 'bar'){
-    return { type: 'bar', data: { labels, datasets: [{ label: 'Expenses (₹)', data, backgroundColor: colors, borderColor: colors.map(c=>darkenHex(c,-20)), borderWidth:1 }] }, options: { responsive:true, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true } } } };
+    return { type: 'bar', data: { labels, datasets: [{ label: 'Expenses (₹)', data, backgroundColor: colors, borderColor: colors.map(c=>darkenHex(c,-20)), borderWidth:1 }] }, options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true } } } };
   } else {
-    return { type: 'pie', data: { labels, datasets: [{ data, backgroundColor: colors, borderColor:'#fff', borderWidth:1 }] }, options: { responsive:true, plugins:{legend:{display:false}, tooltip:{callbacks:{ label: ctx => `${ctx.label}: ₹${formatCurrency(ctx.raw ?? 0)}` }}} } };
+    return { type: 'pie', data: { labels, datasets: [{ data, backgroundColor: colors, borderColor:'#fff', borderWidth:1 }] }, options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{ label: ctx => `${ctx.label}: ₹${formatCurrency(ctx.raw ?? 0)}` }}} } };
   }
 }
 
@@ -286,6 +307,8 @@ function initChart(){
   if(chart) chart.destroy();
   chart = new Chart(ctx, cfg);
   renderLegend(d.legendPairs);
+  // initial resize to fit container
+  setTimeout(()=> { if(chart && chart.resize) chart.resize(); }, 150);
 }
 
 function updateChart(){
@@ -394,13 +417,14 @@ function performUndo(){
   refreshAll();
 }
 
-/* 9) UI refresh & initialization */
+/* 9) UI refresh & init */
 function refreshAll(){
   populateFilterOptions();
   calcTotals();
   renderTransactions();
   updateChart();
 }
+
 form.addEventListener('submit', (e)=>{
   e.preventDefault(); errorEl.textContent = '';
   const date = dateIn.value; const desc = descIn.value.trim(); const category = catIn.value || 'Other'; const type = typeIn.value; const amount = Number(amountIn.value);
@@ -413,6 +437,7 @@ form.addEventListener('submit', (e)=>{
     addTransaction(tx); descIn.value = ''; amountIn.value = '';
   }
 });
+
 cancelEditBtn.addEventListener('click', cancelEdit);
 filterSelect.addEventListener('change', (e)=> setFilter(e.target.value));
 clearFilterBtn.addEventListener('click', clearFilter);
