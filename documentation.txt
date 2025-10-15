@@ -1,0 +1,193 @@
+==============================
+Expense Tracker — Documentation
+==============================
+
+Overview
+--------
+The Expense Tracker is a lightweight, client-side web application that allows users to manage their personal finances by tracking income and expenses. It provides powerful visualization and filtering capabilities, enabling users to gain insights into their spending habits.
+
+The application is built using:
+- HTML (structure)
+- Tailwind CSS (styling)
+- JavaScript (logic and interactivity)
+- Chart.js (data visualization)
+- LocalStorage (data persistence)
+
+It is designed for hackathon or educational purposes — simple, modular, and fully client-side.
+
+-----------------------------
+1. Application Architecture
+-----------------------------
+The app follows a modular JavaScript architecture divided into several logical components:
+
+1. **Storage Layer**  
+   - Uses `localStorage` to save and retrieve transactions persistently.  
+   - Key used: `expense_tracker_transactions_v1`.  
+   - Data is stored as an array of transaction objects.
+
+2. **UI Layer**  
+   - Built in `index.html` using Tailwind CSS classes.
+   - Responsive layout: transactions list and charts side by side.
+   - Input form for transaction creation and update.
+
+3. **Logic Layer (script.js)**  
+   - Handles CRUD operations, filtering, undo, export/import, and chart updates.
+   - Key modules:
+     - Transaction CRUD
+     - Chart rendering (Chart.js)
+     - Filter system
+     - Undo feature
+     - Export/Import system
+
+4. **Visualization Layer (Chart.js)**  
+   - Provides two chart modes:
+     - Category-wise Pie Chart
+     - Monthly-wise Bar Chart
+   - Automatically updates when transactions or filters change.
+
+----------------------------------
+2. Data Model & Storage Structure
+----------------------------------
+Each transaction is represented by the following structure:
+
+{
+  id: Number,          // unique timestamp-based identifier
+  date: String,        // 'YYYY-MM-DD' format
+  desc: String,        // description of transaction
+  category: String,    // category name (e.g., Food, Transport)
+  type: String,        // 'income' or 'expense'
+  amount: Number       // transaction amount
+}
+
+All transactions are stored in an array:
+[
+  { id: 1697059200000, date: "2023-10-12", desc: "Groceries", category: "Food", type: "expense", amount: 250.50 },
+  ...
+]
+
+--------------------------------
+3. Core Functional Components
+--------------------------------
+
+A) **Add Transaction**
+   - Triggered by submitting the form.
+   - Validates all fields before creating a transaction object.
+   - Updates localStorage and re-renders the chart and totals.
+
+B) **Edit Transaction**
+   - Clicking “Edit” loads a transaction into the form for modification.
+   - The Add button changes to “Update”.
+
+C) **Delete Transaction**
+   - Clicking “Delete” removes the transaction and stores it in the undo stack.
+   - A snackbar appears for 8 seconds allowing the user to undo.
+
+D) **Undo Deletion**
+   - If Undo is clicked, the deleted transaction is restored.
+   - Multiple undo operations are supported within the time window.
+
+E) **Filter Transactions**
+   - Dropdown to filter transactions by category.
+   - Affects transaction list, totals, and chart simultaneously.
+
+F) **Chart Visualization**
+   - Default: Pie chart grouped by category.
+   - Option to toggle to Bar chart view.
+   - “Group by Month” displays expenses aggregated per month.
+   - Charts dynamically update on filter or data changes.
+
+G) **Export & Import**
+   - JSON Export: Saves transactions in a structured format.
+   - CSV Export: Saves transactions in comma-separated values.
+   - JSON/CSV Import: Prompts to merge or replace existing data.
+
+H) **Data Reset**
+   - “Clear All” button deletes all stored transactions.
+
+------------------------------
+4. Undo Stack Implementation
+------------------------------
+- When a transaction is deleted, it is pushed into an `undoStack` array.
+- Each entry includes:
+  {
+    tx: transactionObject,
+    expiresAt: timestamp
+  }
+- A snackbar notification provides an Undo button.
+- The undo stack is pruned after 8 seconds to remove expired entries.
+
+--------------------------
+5. Chart.js Configuration
+--------------------------
+- Two chart modes: `pie` and `bar`.
+- Pie chart: shows expense distribution by category.
+- Bar chart: used for monthly grouping mode.
+- Chart data and colors update automatically with transactions or filters.
+- Colors are cycled from a defined color palette.
+
+------------------------
+6. Filter Mechanism
+------------------------
+The filter dropdown allows the user to select a specific category.
+- When selected, only transactions of that category are displayed.
+- The totals and chart update in real time.
+- “Clear” resets the view to show all categories.
+
+-----------------------
+7. Export/Import Logic
+-----------------------
+- **Export JSON:** Uses Blob to create downloadable file.
+- **Export CSV:** Converts array to CSV string with escaped quotes.
+- **Import JSON:** Parses uploaded JSON and merges or replaces.
+- **Import CSV:** Parses CSV manually using line and quote handling.
+
+---------------------------
+8. Monthly Grouping Feature
+---------------------------
+- Transactions are grouped by `year-month` extracted from the `date` field.
+- Displayed as a Bar chart for clarity.
+- Each bar represents total expenses in that month.
+- Works with the category filter (e.g., view monthly totals for "Food").
+
+-------------------------
+9. Undo Snackbar Behavior
+-------------------------
+- Appears at the bottom-right of the screen.
+- Shows message: “Transaction deleted”.
+- Two buttons:
+  - **Undo:** Restores the deleted transaction immediately.
+  - **X:** Dismisses the snackbar manually.
+- Snackbar auto-dismisses after 8 seconds.
+
+---------------------------
+10. Known Limitations
+---------------------------
+- No authentication (single-user, local only).
+- Data is not encrypted.
+- CSV parser is simple — not suitable for complex CSV structures.
+- No cloud synchronization.
+- Cannot filter by date range (could be added later).
+
+--------------------------
+11. Future Enhancements
+--------------------------
+- Add date range filter (weekly/monthly/yearly).
+- Add recurring transactions.
+- Add charts comparing income vs expense.
+- Introduce budgets and savings goals.
+- Enable cloud sync using Firebase or Supabase.
+- Add responsive mobile-optimized chart resizing.
+
+-----------------------
+12. File Structure
+-----------------------
+index.html    - Frontend layout with Tailwind components  
+script.js     - Application logic, chart integration, localStorage, undo  
+README.md     - Overview and usage guide  
+documentation.txt - Technical explanation (this file)
+
+-------------------------
+13. License
+-------------------------
+MIT License.  
+Free to use, modify, and distribute for hackathons, educational, or personal projects.
