@@ -1,9 +1,12 @@
-# Expense Tracker — README
+# 💰 Expense Tracker
 
-**Expense Tracker** is a single-page web application that helps you track income and expenses, visualize spending, and manage transactions.  
-Built with **HTML + Tailwind CSS (CDN)** and **Chart.js**, with all data persisted locally in your browser using **LocalStorage**.
+A simple expense tracking web app with category filters, Chart.js visualizations, undo feature, and monthly insights.
+
+🌐 **Live Demo:**  
+👉 [Click here to view the Expense Tracker](https://hshawaiz04.github.io/expense-tracker/)
 
 ---
+
 
 ## 🚀 Features
 
